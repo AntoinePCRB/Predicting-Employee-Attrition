@@ -16,6 +16,7 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 | 04-3 | 2026-12-01 | 04_xgb_depth3 | max_depth=3 | 0.83587 (±0.00053) | — | |
 | 04-4 | 2026-12-01 | 04_xgb_depth4 | max_depth=4 | 0.83566 (±0.00059) | — | |
 | 04-6 | 2026-12-01 | 04_xgb_depth6 | max_depth=6 | 0.83514 (±0.00058) | — | best_iter ~150 |
+| 05-tune | 2026-12-01 | Optuna XGB shallow (60 trials, GPU, lr 0.1) | depth 2–4, mcw, subsample, colsample, L1/L2, gamma, max_bin. Best → params/05_xgb_best.json | 0.83637 (mean fold AUC) | — | trial #54; converged after ~#32 |
 
 ## Findings / insights
 - Data: 699,689 train / 299,867 test, 21 numeric + 7 categorical, no NaN, no duplicates. Target 17.8% Yes.
@@ -36,3 +37,7 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
   depth2 best (0.83609, better on all 5 folds than depth1) → a few pairwise interactions matter; depth ≥3 only adds noise.
   Strategy: shallow/regularised GBDTs (depth 2–3, LGBM num_leaves 3–4), GAM-like models (logistic regression on
   binned/spline features + selected pairwise interactions), then ensemble.
+- Exp 05 Optuna (60 trials): best = depth 2, max_bin 1024, colsample 0.33, reg_lambda 84, subsample 0.67, mcw 1.3.
+  Top-15 trials ALL depth 2. Best by depth: 2→0.83637, 3→0.83603, 4→0.83603. Param importance: colsample 0.36,
+  min_child_weight 0.24, reg_lambda 0.17. Optimum sits at search-space bounds (max_bin=1024 max, colsample≈0.3 min)
+  → widen ranges in a 2nd search. Gain vs untuned depth 2: +0.00028.

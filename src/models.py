@@ -22,7 +22,7 @@ def lgbm_fit_predict(params=LGBM_BASE, early_stop=200):
 XGB_BASE = dict(n_estimators=20000, learning_rate=0.1, max_depth=6, min_child_weight=10,
                 subsample=0.8, colsample_bytree=0.7, reg_lambda=1.0, tree_method="hist",
                 enable_categorical=True, eval_metric="auc", early_stopping_rounds=300,
-                random_state=SEED, device="cpu")
+                random_state=SEED, device="cuda")
 
 
 def xgb_fit_predict(params=XGB_BASE):
