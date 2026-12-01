@@ -1,0 +1,80 @@
+# CLAUDE.md — Kaggle Playground S6E12: Predicting Employee Attrition
+
+We are competing together in this competition. Read this file at the start of every session,
+then read `EXPERIMENTS.md` (the running log) before proposing anything new.
+
+## Competition facts
+
+- URL: https://www.kaggle.com/competitions/playground-series-s6e12
+- Task: binary classification, predict probability of `attrition` per `id`.
+- Metric: **ROC AUC** → only the *ranking* of predictions matters. No calibration needed;
+  rank-averaging is a valid way to blend models.
+- Submission: CSV with header `id,attrition`, one row per test id, probabilities (floats).
+  Test ids start at 699689 (so train is likely ~700k rows, ids 0..699688 — verify on download).
+- Timeline: started 2026-12-01, final deadline **2026-12-31 23:59 UTC**.
+  At the end, we must **select 2 final submissions** on Kaggle (pick one safest-by-CV, one best blend).
+- Data is synthetic, generated from a real-world dataset. Playground convention: the original
+  dataset is usually public on Kaggle (candidate: IBM HR Analytics Employee Attrition, or another
+  employee-attrition dataset — **identify it from the data description / discussion forum**).
+  Adding the original data to training (with an `is_original` flag) often helps.
+
+## Ground rules
+
+1. **Trust local CV, not the public LB.** Public LB is a small slice of test; final ranking uses
+   the private LB. A change is "better" only if out-of-fold (OOF) AUC improves.
+2. **One fixed CV scheme for everything**: `StratifiedKFold(n_splits=5, shuffle=True, random_state=42)`
+   on train only. Fold assignments saved to `data/folds.csv` so every model uses identical splits
+   (required for valid OOF blending/stacking).
+3. If original data is added, add it **only to the training part of each fold**, never to validation
+   — validation must stay on competition train rows so CV mirrors the test distribution.
+4. Every experiment saves: OOF predictions (`oof/<exp_name>.npy`), test predictions
+   (`preds/<exp_name>.npy`), and a line in `EXPERIMENTS.md` with CV AUC (mean ± std across folds),
+   and LB score if submitted.
+5. Fit any target/frequency encoding **inside folds** to avoid leakage.
+6. Don't submit to Kaggle or commit/push without the user saying so. Kaggle allows a limited number of
+   submissions per day — don't waste them on changes that didn't improve CV.
+7. The user is learning/practicing: explain the *why* of choices briefly, and prefer clear,
+   reproducible scripts over notebook spaghetti.
+
+## Environment (as of 2026-12-01)
+
+- Windows 11, Git Bash + PowerShell. Python 3.12.4 (system install, no conda/uv found).
+- GPU: NVIDIA RTX 3060 Laptop (6 GB VRAM) → use GPU for XGBoost (`device="cuda"`),
+  CatBoost (`task_type="GPU"`), LightGBM on CPU is usually fine.
+- Installed: numpy 1.26.4, pandas 3.0.1. **Not yet installed**: scikit-learn, lightgbm, xgboost,
+  catboost, optuna, matplotlib/seaborn, kaggle CLI. Plan: create `.venv` and a `requirements.txt`.
+- Kaggle API credentials not set up yet (`~/.kaggle/kaggle.json` missing). Until then, the user
+  downloads data manually into `data/`.
+
+## Project layout (target — create as we go)
+
+```
+data/            raw competition files (train.csv, test.csv, sample_submission.csv),
+                 original dataset, folds.csv      — git-ignored
+src/             reusable code: config.py (paths, seed, target), features.py, cv.py (train loop)
+experiments/     one script per experiment family, e.g. 01_baseline_lgbm.py
+notebooks/       EDA only
+oof/  preds/     saved .npy predictions per experiment  — git-ignored
+submissions/     submission CSVs named <date>_<exp_name>_cv<auc>.csv — git-ignored
+EXPERIMENTS.md   experiment log (source of truth for what worked)
+```
+
+## Roadmap
+
+1. Setup: venv, requirements, data download, folds.csv.
+2. EDA: shapes, dtypes, target balance, missing values, cardinality, train/test distribution shift
+   (adversarial validation), compare with original dataset.
+3. Baselines: LightGBM / XGBoost / CatBoost with defaults → first submission.
+4. Feature engineering: categorical handling (native cat vs. target/count encoding), numeric
+   features treated as categorical (common win on synthetic Playground data), interactions, ratios.
+5. Add original data; tune with Optuna (on fixed folds).
+6. Diversity: logistic regression on encoded features, NN/TabM-style model, different seeds.
+7. Ensembling: rank-average / hill climbing / logistic-regression stacker on OOF predictions.
+8. Final selection of 2 submissions.
+
+## Session start checklist
+
+1. Read this file and `EXPERIMENTS.md`.
+2. `git status` / `git log --oneline -10` to see where we left off.
+3. Report: current best CV, best LB, what's next on the roadmap. Then ask/continue.
+4. Update this file when a fact here changes (env, layout, discovered original dataset, etc.).

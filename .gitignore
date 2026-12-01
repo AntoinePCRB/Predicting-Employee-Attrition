@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Competition artifacts
+data/
+oof/
+preds/
+submissions/
+catboost_info/
