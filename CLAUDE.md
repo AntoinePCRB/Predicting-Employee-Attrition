@@ -38,8 +38,9 @@ then read `EXPERIMENTS.md` (the running log) before proposing anything new.
 ## Environment (as of 2026-12-01)
 
 - Windows 11, Git Bash + PowerShell. Python 3.12.4 (system install, no conda/uv found).
-- GPU: NVIDIA RTX 3060 Laptop (6 GB VRAM) → use GPU for XGBoost (`device="cuda"`),
-  CatBoost (`task_type="GPU"`), LightGBM on CPU is usually fine.
+- GPU: NVIDIA RTX 3060 Laptop (6 GB VRAM). XGBoost 3.4 wheel is built for CUDA 13 → needs NVIDIA driver ≥ 580
+  (was 551.95 on 2026-12-01, user updating). Until verified, `XGB_BASE` in src/models.py uses device="cpu".
+  CatBoost GPU: `task_type="GPU"`. LightGBM on CPU is fine.
 - Project venv: `.venv/` → run scripts with `.venv/Scripts/python experiments/<script>.py` from repo root.
   Deps in `requirements.txt` (sklearn 1.9, lightgbm 4.7, xgboost 3.4, catboost 1.2, optuna 5.1, pandas 3.1).
 - Data already in `data/` (downloaded manually). Kaggle CLI 2.2.5 in venv, token at `~/.kaggle/access_token`

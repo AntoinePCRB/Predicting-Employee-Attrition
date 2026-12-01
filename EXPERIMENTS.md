@@ -11,6 +11,11 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 | 03b | 2026-12-01 | 03b_score_combos | = 01 + 5 score combos (engagement−burnout, etc.) | 0.83495 (±0.00047) | — | −0.00037 |
 | 03c | 2026-12-01 | 03c_orig_rates | = 01 + 22 per-value attrition rates from original (smoothed, m=20) | 0.83519 (±0.00047) | — | −0.00013 |
 | 03d | 2026-12-01 | 03d_num_as_cat | = 01 + 10 numerics (11–100 levels) as LightGBM native categorical | 0.83343 (±0.00065) | — | −0.0019, best_iter ~150 → native cat with ~90 levels overfits |
+| 04-1 | 2026-12-01 | 04_xgb_depth1 | XGBoost CPU, raw feats, lr 0.1, max_depth=1 (purely additive) | 0.83561 (±0.00061) | — | best_iter 3–5k, 13.6 min |
+| 04-2 | 2026-12-01 | 04_xgb_depth2 | = 04 with max_depth=2 (pairwise interactions) | **0.83609** (±0.00058) | — | BEST so far, best_iter ~1.3k, 5.9 min |
+| 04-3 | 2026-12-01 | 04_xgb_depth3 | max_depth=3 | 0.83587 (±0.00053) | — | |
+| 04-4 | 2026-12-01 | 04_xgb_depth4 | max_depth=4 | 0.83566 (±0.00059) | — | |
+| 04-6 | 2026-12-01 | 04_xgb_depth6 | max_depth=6 | 0.83514 (±0.00058) | — | best_iter ~150 |
 
 ## Findings / insights
 - Data: 699,689 train / 299,867 test, 21 numeric + 7 categorical, no NaN, no duplicates. Target 17.8% Yes.
@@ -27,3 +32,7 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
   trees need; extra columns add noise/dilution. Native-categorical numerics clearly overfit (−0.0019).
   Hypothesis: target is a smooth, mostly additive function of the raw features → gains will come from
   regularisation/tuning and model diversity rather than hand-made features. To test: LGBM num_leaves=2 (additive model).
+- Exp 04 (interaction-depth diagnostic, XGBoost): depth1 0.83561 > LGBM-63-leaves 0.83532 → target is mostly ADDITIVE.
+  depth2 best (0.83609, better on all 5 folds than depth1) → a few pairwise interactions matter; depth ≥3 only adds noise.
+  Strategy: shallow/regularised GBDTs (depth 2–3, LGBM num_leaves 3–4), GAM-like models (logistic regression on
+  binned/spline features + selected pairwise interactions), then ensemble.

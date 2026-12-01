@@ -17,3 +17,20 @@ def lgbm_fit_predict(params=LGBM_BASE, early_stop=200):
         print(f"  best_iter={m.best_iteration_}", end="")
         return m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1]
     return fit_predict
+
+
+XGB_BASE = dict(n_estimators=20000, learning_rate=0.1, max_depth=6, min_child_weight=10,
+                subsample=0.8, colsample_bytree=0.7, reg_lambda=1.0, tree_method="hist",
+                enable_categorical=True, eval_metric="auc", early_stopping_rounds=300,
+                random_state=SEED, device="cpu")
+
+
+def xgb_fit_predict(params=XGB_BASE):
+    import xgboost as xgb
+
+    def fit_predict(X_tr, y_tr, X_va, y_va, X_te):
+        m = xgb.XGBClassifier(**params)
+        m.fit(X_tr, y_tr, eval_set=[(X_va, y_va)], verbose=False)
+        print(f"  best_iter={m.best_iteration}", end="")
+        return m.predict_proba(X_va)[:, 1], m.predict_proba(X_te)[:, 1]
+    return fit_predict
