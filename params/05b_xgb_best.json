@@ -1,0 +1,13 @@
+{
+  "cv_mean_fold_auc_lr0.1": 0.8364502557169746,
+  "params": {
+    "max_depth": 2,
+    "min_child_weight": 1.1330546329475057,
+    "subsample": 0.8552783337933408,
+    "colsample_bytree": 0.27171132222525635,
+    "reg_lambda": 63.93999722120192,
+    "reg_alpha": 8.00852549591441,
+    "gamma": 0.0005741185414321245,
+    "max_bin": 1024
+  }
+}

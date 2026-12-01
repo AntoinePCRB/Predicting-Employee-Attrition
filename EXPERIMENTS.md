@@ -17,6 +17,9 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 | 04-4 | 2026-12-01 | 04_xgb_depth4 | max_depth=4 | 0.83566 (±0.00059) | — | |
 | 04-6 | 2026-12-01 | 04_xgb_depth6 | max_depth=6 | 0.83514 (±0.00058) | — | best_iter ~150 |
 | 05-tune | 2026-12-01 | Optuna XGB shallow (60 trials, GPU, lr 0.1) | depth 2–4, mcw, subsample, colsample, L1/L2, gamma, max_bin. Best → params/05_xgb_best.json | 0.83637 (mean fold AUC) | — | trial #54; converged after ~#32 |
+| 05 | 2026-12-01 | 05_xgb_tuned | XGB GPU, v1 best params (depth 2, colsample 0.33, lambda 84, max_bin 1024), lr 0.03, ES 500 | **0.83645** (±0.00062) | — | NEW BEST. best_iter 6–8k. Better than 04-2 on all 5 folds |
+| 05b-tune | 2026-12-01 | Optuna v2 (30 trials, widened bounds, depth fixed 2) | colsample 0.08–0.5, lambda 10–2000, mcw 0.05–20, max_bin ≤4096 → params/05b_xgb_best.json | 0.83645 (mean fold, lr 0.1) | — | +0.00008 vs v1: plateau reached |
+| 05b | 2026-12-01 | 05b_xgb_tuned | XGB GPU, v2 best (colsample 0.27, lambda 64, alpha 8, subsample 0.86, max_bin 1024), lr 0.03 | **0.83651** (±0.00058) | — | NEW BEST. ≥ v1 on 5/5 folds (fold 3 tie). Rank-avg v1+v2 = 0.83651 (corr 0.9995 → no blend gain) |
 
 ## Findings / insights
 - Data: 699,689 train / 299,867 test, 21 numeric + 7 categorical, no NaN, no duplicates. Target 17.8% Yes.
@@ -41,3 +44,6 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
   Top-15 trials ALL depth 2. Best by depth: 2→0.83637, 3→0.83603, 4→0.83603. Param importance: colsample 0.36,
   min_child_weight 0.24, reg_lambda 0.17. Optimum sits at search-space bounds (max_bin=1024 max, colsample≈0.3 min)
   → widen ranges in a 2nd search. Gain vs untuned depth 2: +0.00028.
+- Exp 05b: widening bounds found no better region (colsample <0.15 hurts, max_bin 2048/4096 no gain). XGB tuning is at
+  its ceiling (~0.8365). v1/v2 OOF corr 0.9995 → averaging them gives nothing: blends need DIFFERENT models.
+- Public LB leader on 2026-12-01: 0.83881. Our LB/CV offset on exp 01 was +0.0015 → 05b expected LB ≈ 0.8380.
