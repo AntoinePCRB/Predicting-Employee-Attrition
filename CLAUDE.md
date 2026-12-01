@@ -71,8 +71,13 @@ EXPERIMENTS.md   experiment log (source of truth for what worked)
    features treated as categorical (common win on synthetic Playground data), interactions, ratios.
 5. Add original data; tune with Optuna (on fixed folds).
 6. Diversity: logistic regression on encoded features, NN/TabM-style model, different seeds.
+   When we reach RealMLP/NNs: build a small tool to push experiments as Kaggle kernels (`kaggle kernels push`,
+   GPU 16 GB) and pull back oof/preds. **Tell the user before starting to build it** (agreed 2026-12-01).
 7. Ensembling: rank-average / hill climbing / logistic-regression stacker on OOF predictions.
 8. Final selection of 2 submissions.
+9. **End-of-competition wrap-up (agreed with the user 2026-12-01):** write a synthesis of everything done
+   (what worked, what didn't, why) and turn `src/` + the workflow into a reusable template/playbook for the
+   next Playground competitions. Keep notes along the way in EXPERIMENTS.md so this is easy.
 
 ## Session start checklist
 

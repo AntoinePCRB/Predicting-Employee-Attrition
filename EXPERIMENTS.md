@@ -20,6 +20,9 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 | 05 | 2026-12-01 | 05_xgb_tuned | XGB GPU, v1 best params (depth 2, colsample 0.33, lambda 84, max_bin 1024), lr 0.03, ES 500 | **0.83645** (±0.00062) | — | NEW BEST. best_iter 6–8k. Better than 04-2 on all 5 folds |
 | 05b-tune | 2026-12-01 | Optuna v2 (30 trials, widened bounds, depth fixed 2) | colsample 0.08–0.5, lambda 10–2000, mcw 0.05–20, max_bin ≤4096 → params/05b_xgb_best.json | 0.83645 (mean fold, lr 0.1) | — | +0.00008 vs v1: plateau reached |
 | 05b | 2026-12-01 | 05b_xgb_tuned | XGB GPU, v2 best (colsample 0.27, lambda 64, alpha 8, subsample 0.86, max_bin 1024), lr 0.03 | **0.83651** (±0.00058) | 0.83778 | NEW BEST. ≥ v1 on 5/5 folds (fold 3 tie). Rank-avg v1+v2 = 0.83651 (corr 0.9995 → no blend gain) |
+| 06 | 2026-12-01 | 06_catboost_value_token | CatBoost GPU depth 6, lr 0.06, max_ctr_complexity 2; raw numerics + every numeric ALSO as categorical token | 0.83641 (±0.00052) | — | ~5 min/fold. Strong + different from XGB (corr 0.996) |
+| 07 | 2026-12-01 | 07_glm_staircase_C* | Logistic regression on sparse one-hot of every exact value (min_freq 30) + integer-part one-hot + standardized raw numerics | C=0.01: 0.83571, 0.003: 0.83567, 0.03: 0.83556, 0.1: 0.83504, 0.001: 0.83538 | — | purely additive! beats XGB depth1 (0.83561). ~1 min/fold |
+| 10 | 2026-12-01 | 10_stack_3m | LR stacker (C=0.01) on standardized logits, nested CV (2nd split seed 2026), greedy forward selection: 05b + 06 + 07(C=0.1) | **0.83683** | **0.83821** | +0.00032 vs best single. Weights 0.62 / 0.65 / 0.35 |
 
 ## Findings / insights
 - Data: 699,689 train / 299,867 test, 21 numeric + 7 categorical, no NaN, no duplicates. Target 17.8% Yes.
@@ -47,3 +50,22 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 - Exp 05b: widening bounds found no better region (colsample <0.15 hurts, max_bin 2048/4096 no gain). XGB tuning is at
   its ceiling (~0.8365). v1/v2 OOF corr 0.9995 → averaging them gives nothing: blends need DIFFERENT models.
 - Public LB leader on 2026-12-01: 0.83881. Our LB/CV offset on exp 01 was +0.0015 → 05b expected LB ≈ 0.8380; actual 05b LB = 0.83778 (offset +0.0013). Gap to leader ≈ 0.0010.
+
+## Community insights (public notebooks, read 2026-12-01) — ideas only, no code copied
+- Original dataset: uditjain13/employee-attrition-and-hr-analytics-2026. Others confirm: useless as rows or as features.
+- "Staircase" (goodpjw2008): 1–10 scores have a jump in attrition at EVERY INTEGER (burnout 4.9→5.0 big step);
+  generator seems to write numbers as text tokens. monthly_income behaves like 3-digit chunks ("647"+"2").
+  → per-VALUE target encoding (computed inside folds with inner folds) beats raw / integer-only encoding.
+- Near-additive + pairs (georgymamarin): depth-2 trees > 1-column trees by +0.00056/fold; 3 pairs carry 74% of it:
+  engagement×performance_rating, overtime×work_life_balance, engagement×salary_hike. Explicit pair keys HURT trees.
+  Starting boosting from a logistic-regression margin (init_score) = +0.00016/fold.
+- Single members reported (CV): LGBM 3 leaves + value TE 0.83648, XGB d3 + value TE 0.83647, GAM-start boosting 0.83626,
+  RealMLP on token features 0.83616, CatBoost value-token 0.83616, per-value GAM 0.83347, token transformer 0.83387.
+  Our 05b (tuned XGB d2, raw) 0.83651 is already at that single-model level.
+- Stacks: logistic regression on standardized logits (C≈0.01), validated with NESTED CV. Own 6-member stack:
+  CV 0.83686 → LB 0.83830. 21-member public-OOF stack: CV 0.83719 → LB 0.83860. CV→LB offset ≈ +0.0014 everywhere.
+  → leader 0.83881 ≈ CV ~0.8374. Our gap is mostly ENSEMBLE DIVERSITY, not single-model strength.
+- Methodology note: early stopping on the scored fold slightly inflates OOF; for clean stacking, use fixed n_trees.
+- Exp 06/07/10: diversity pays. Stack picks GLM C=0.1 (weakest GLM alone, 0.83504) over C=0.01 (0.83571): less
+  regularized = more different from trees = more useful in the blend. Stack of XGB+CatBoost+GLM = 0.83683
+  (cf. goodpjw2008's 6-member stack 0.83686 → LB 0.83830).
