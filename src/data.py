@@ -28,3 +28,13 @@ def get_folds(tr):
         fold.iloc[va] = k
     pd.DataFrame({ID: tr[ID], "fold": fold}).to_csv(path, index=False)
     return fold.values
+
+
+def load_original(tr):
+    """Original 5k-row dataset (data/original/), aligned to train columns/dtypes. Target 0/1."""
+    o = pd.read_csv(DATA / "original" / "employee_attrition_hr_2026.csv").drop(columns="employee_id")
+    o[TARGET] = (o[TARGET] == "Yes").astype(int)
+    for c in CAT_COLS:
+        o[c] = pd.Categorical(o[c].astype(str), categories=tr[c].cat.categories)
+        assert o[c].notna().all(), f"unseen level in original {c}"
+    return o

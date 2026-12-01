@@ -13,10 +13,9 @@ then read `EXPERIMENTS.md` (the running log) before proposing anything new.
   Test ids start at 699689 (so train is likely ~700k rows, ids 0..699688 — verify on download).
 - Timeline: started 2026-12-01, final deadline **2026-12-31 23:59 UTC**.
   At the end, we must **select 2 final submissions** on Kaggle (pick one safest-by-CV, one best blend).
-- Data is synthetic, generated from a real-world dataset. Playground convention: the original
-  dataset is usually public on Kaggle (candidate: IBM HR Analytics Employee Attrition, or another
-  employee-attrition dataset — **identify it from the data description / discussion forum**).
-  Adding the original data to training (with an `is_original` flag) often helps.
+- Data is synthetic, generated from the "Employee Attrition & HR Analytics 2026" dataset, saved at
+  `data/original/employee_attrition_hr_2026.csv` (5k rows, same columns + `employee_id`). Load it with
+  `src.data.load_original(tr)`. Appending it as extra rows did NOT help (exp 02); see EXPERIMENTS.md.
 
 ## Ground rules
 
@@ -43,7 +42,8 @@ then read `EXPERIMENTS.md` (the running log) before proposing anything new.
   CatBoost (`task_type="GPU"`), LightGBM on CPU is usually fine.
 - Project venv: `.venv/` → run scripts with `.venv/Scripts/python experiments/<script>.py` from repo root.
   Deps in `requirements.txt` (sklearn 1.9, lightgbm 4.7, xgboost 3.4, catboost 1.2, optuna 5.1, pandas 3.1).
-- Data already in `data/` (downloaded manually). Kaggle API credentials not set up (`~/.kaggle/kaggle.json` missing).
+- Data already in `data/` (downloaded manually). Kaggle CLI 2.2.5 in venv, token at `~/.kaggle/access_token`
+  (must be plain ASCII, no BOM/newline). Never print or read the token's contents.
 
 ## Project layout
 
