@@ -229,3 +229,4 @@ preds/
 submissions/
 catboost_info/
 logs/
+build/

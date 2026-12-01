@@ -3,7 +3,8 @@
 Usage:
   .venv/Scripts/python experiments/05_optuna_xgb.py tune  v1 [n_trials]   # search space v1 (lr fixed 0.1)
   .venv/Scripts/python experiments/05_optuna_xgb.py tune  v2 [n_trials]   # widened search around v1's optimum
-  .venv/Scripts/python experiments/05_optuna_xgb.py final v1|v2           # 5-fold CV with best params, lr 0.03
+  .venv/Scripts/python experiments/05_optuna_xgb.py final v1|v2 [seed ...] # 5-fold CV with best params, lr 0.03
+                                                                         # (one run per seed -> <exp>_s<seed>)
 Each space has its own study DB in logs/ -> 'tune' can be stopped and resumed.
 """
 import sys, json, warnings; sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[1]))
@@ -86,12 +87,18 @@ def tune(cfg, n_trials):
         {"cv_mean_fold_auc_lr0.1": b.value, "params": {**cfg["fixed"], **b.params}}, indent=2))
 
 
-def final(cfg):
+def final(cfg, seeds=()):
     best = json.loads((ROOT / "params" / cfg["json"]).read_text())["params"]
-    p = {**XGB_BASE, **best, "learning_rate": 0.03, "early_stopping_rounds": 500}
-    run_cv(cfg["exp"], tr, te, features, folds, xgb_fit_predict(p))
+    for seed in seeds or [None]:
+        p = {**XGB_BASE, **best, "learning_rate": 0.03, "early_stopping_rounds": 500}
+        if seed is not None:
+            p["random_state"] = seed
+        run_cv(cfg["exp"] + (f"_s{seed}" if seed is not None else ""), tr, te, features, folds, xgb_fit_predict(p))
 
 
 if __name__ == "__main__":
     mode, ver = sys.argv[1], sys.argv[2]
-    tune(SPACES[ver], int(sys.argv[3]) if len(sys.argv) > 3 else 60) if mode == "tune" else final(SPACES[ver])
+    if mode == "tune":
+        tune(SPACES[ver], int(sys.argv[3]) if len(sys.argv) > 3 else 60)
+    else:
+        final(SPACES[ver], [int(a) for a in sys.argv[3:]])

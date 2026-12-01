@@ -22,6 +22,12 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 | 05b | 2026-12-01 | 05b_xgb_tuned | XGB GPU, v2 best (colsample 0.27, lambda 64, alpha 8, subsample 0.86, max_bin 1024), lr 0.03 | **0.83651** (±0.00058) | 0.83778 | NEW BEST. ≥ v1 on 5/5 folds (fold 3 tie). Rank-avg v1+v2 = 0.83651 (corr 0.9995 → no blend gain) |
 | 06 | 2026-12-01 | 06_catboost_value_token | CatBoost GPU depth 6, lr 0.06, max_ctr_complexity 2; raw numerics + every numeric ALSO as categorical token | 0.83641 (±0.00052) | — | ~5 min/fold. Strong + different from XGB (corr 0.996) |
 | 07 | 2026-12-01 | 07_glm_staircase_C* | Logistic regression on sparse one-hot of every exact value (min_freq 30) + integer-part one-hot + standardized raw numerics | C=0.01: 0.83571, 0.003: 0.83567, 0.03: 0.83556, 0.1: 0.83504, 0.001: 0.83538 | — | purely additive! beats XGB depth1 (0.83561). ~1 min/fold |
+| 08 | 2026-12-01 | 08_xgb_glm_start_C0.01 | XGB 05b params, base_margin = staircase GLM (C=0.01) fitted on the training fold | 0.83641 (±0.00069) | — | good alone but adds NOTHING to the stack (stack already combines XGB + GLM) |
+| 09 | 2026-12-01 | 09_realmlp_s42_e4 | RealMLP (pytabkit) GPU, 4 epochs, batch 512, n_ens 4, width 256×3; + integer-part tokens + income 3-digit chunk | 0.83529 (±0.00059) | — | 1 min/fold. Too weak: adds nothing to the stack. Community: 0.83616 |
+| 09A | 2026-12-01 | 09_realmlp_..._epochs3_batch256_ens8_dec1 | + decimal-digit tokens, 3 epochs, batch 256, 8 nets | 0.83563 (±0.00054) | — | local, 1.4 min/fold |
+| 09B | 2026-12-01 | 09_realmlp_..._epochs8_batch512_ens4_dec1 | 8 epochs (Kaggle GPU) | 0.83559 | — | more epochs = no gain |
+| 09C | 2026-12-01 | 09_realmlp_..._custom0_val0 | RealMLP default architecture (no overrides) | 0.83575 (±0.00058) | — | +0.00012 vs our arch |
+| 09D | 2026-12-01 | 09_realmlp_..._custom1_val1 | + every numeric (≤100 values) as exact-value categorical | **0.83588** (±0.00063) | — | best NN; stack weight ≈ 0 (Spearman 0.996 with XGB) |
 | 10 | 2026-12-01 | 10_stack_3m | LR stacker (C=0.01) on standardized logits, nested CV (2nd split seed 2026), greedy forward selection: 05b + 06 + 07(C=0.1) | **0.83683** | **0.83821** | +0.00032 vs best single. Weights 0.62 / 0.65 / 0.35 |
 
 ## Findings / insights
@@ -69,3 +75,22 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 - Exp 06/07/10: diversity pays. Stack picks GLM C=0.1 (weakest GLM alone, 0.83504) over C=0.01 (0.83571): less
   regularized = more different from trees = more useful in the blend. Stack of XGB+CatBoost+GLM = 0.83683
   (cf. goodpjw2008's 6-member stack 0.83686 → LB 0.83830).
+- Kaggle runner (tools/kaggle_run.py) validated: exp 07 C=0.01 on Kaggle CPU = same OOF AUC 0.83571, same per-fold
+  scores, OOF corr 0.9999996 with local -> folds regenerated on Kaggle are identical. ~4 min on Kaggle CPU.
+- RealMLP lesson: Pearson corr of logits with XGB = 0.963 looked "diverse", but SPEARMAN = 0.996 (label smoothing squashes
+  probas to 0.035–0.948). For AUC, judge diversity with rank correlation. GLM staircase is the truly different member
+  (Spearman 0.9925). RealMLP needs ≥ ~0.8362 alone to matter.
+
+## Status at end of session 2026-12-01 (resume Thursday 2026-12-03)
+Best: stack 10_stack_3m (05b + 06 + 07 C0.1) nested CV 0.83683, **LB 0.83821**. Leader LB 0.83881.
+Running when we stopped (results to collect at the start of next session):
+- Kaggle GPU `s6e12-09-realmlp-epochs-3-batch-256-ens-8-d-772d20` = RealMLP custom0 val1 (default arch + value tokens)
+- Kaggle GPU `s6e12-05-optuna-xgb-final-v2-1-2-3` = XGB 05b params, seeds 1,2,3 → oof/05b_xgb_tuned_s{1,2,3}
+  → collect with `.venv/Scripts/python tools/kaggle_run.py pull <slug>`
+- Local: Optuna CatBoost `experiments/06b_optuna_catboost.py tune 25 7200` (study in logs/optuna_06b_cat.db, resumable;
+  best params → params/06b_cat_best.json when it ends).
+Next steps:
+1. Pull both Kaggle kernels; write a seed-averaging helper (average logits of 05b + s1..s3 → new member); restack.
+2. CatBoost: if 06b study finished → `06b_optuna_catboost.py final 42 1 2` (push to Kaggle GPU, ~25 min/seed); restack.
+3. Other ideas: XGB with per-value target encoding (inside folds), fixed n_trees (no ES on scored fold) for clean OOFs.
+4. Submit only if nested CV improves clearly (5 subs/day, reset 01:00 Lyon time).

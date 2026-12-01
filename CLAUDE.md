@@ -42,7 +42,8 @@ then read `EXPERIMENTS.md` (the running log) before proposing anything new.
   (`XGB_BASE` uses device="cuda", ~4x faster than CPU) and CatBoost sees 1 GPU (`task_type="GPU"`).
   LightGBM on CPU is fine. Note: exp 04 was run on CPU; GPU results differ very slightly (not bit-identical).
 - Project venv: `.venv/` → run scripts with `.venv/Scripts/python experiments/<script>.py` from repo root.
-  Deps in `requirements.txt` (sklearn 1.9, lightgbm 4.7, xgboost 3.4, catboost 1.2, optuna 5.1, pandas 3.1).
+  Deps in `requirements.txt` (sklearn 1.9, lightgbm 4.7, xgboost 3.4, catboost 1.2, optuna 5.1, pandas 3.1,
+  pytabkit 1.8). PyTorch CUDA build: `pip install torch --index-url https://download.pytorch.org/whl/cu128` (2.11).
 - Data already in `data/` (downloaded manually). Kaggle CLI 2.2.5 in venv, token at `~/.kaggle/access_token`
   (must be plain ASCII, no BOM/newline). Never print or read the token's contents.
 
@@ -54,7 +55,10 @@ data/            raw competition files (train.csv, test.csv, sample_submission.c
 src/             config.py (paths, seed, CAT_COLS), data.py (load() -> target 0/1 + categoricals;
                  get_folds() -> cached folds.csv), cv.py (run_cv(name, tr, te, features, folds, fit_predict)
                  saves oof/preds/submission and prints AUC). Future: features.py
-experiments/     one script per experiment family, e.g. 01_baseline_lgbm.py
+experiments/     one script per experiment family, e.g. 01_baseline_lgbm.py; 10_stack.py = nested-CV LR stacker
+tools/           kaggle_run.py: push an experiment as a PRIVATE Kaggle kernel (CPU or --gpu, --pip pkgs),
+                 `status <slug>`, `pull <slug>` -> copies oof/preds/submissions back. Kaggle user: antoinepcrb
+build/           generated Kaggle bundles — git-ignored
 notebooks/       EDA only
 oof/  preds/     saved .npy predictions per experiment  — git-ignored
 submissions/     submission CSVs named <date>_<exp_name>_cv<auc>.csv — git-ignored

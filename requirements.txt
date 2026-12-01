@@ -9,3 +9,5 @@ matplotlib
 seaborn
 ipykernel
 kaggle
+pytabkit
+# torch: install the CUDA build first: pip install torch --index-url https://download.pytorch.org/whl/cu128

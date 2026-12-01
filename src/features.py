@@ -66,3 +66,34 @@ def add_num_as_cat(tr, te, min_card=11, max_card=100):
             te[name] = pd.Categorical(te[c], categories=levels)
             new.append(name)
     return tr, te, new
+
+
+def staircase_design(tr, te, min_freq=30):
+    """Sparse design matrix for the per-value 'staircase' GLM (exp 07). Built WITHOUT labels (fit on train+test
+    values -> no leakage): one-hot of every exact value (rare < min_freq grouped) + one-hot of the integer part of
+    every decimal feature + standardized raw numerics. Returns (M_tr, M_te) as CSR matrices."""
+    import scipy.sparse as sp
+    from sklearn.preprocessing import OneHotEncoder, StandardScaler
+    num = [c for c in tr.columns if c not in CAT_COLS + [ID, TARGET] and tr[c].dtype.name != "category"
+           and not c.startswith("_")]
+    dec = [c for c in num if (tr[c] % 1 != 0).any()]
+    allx = pd.concat([tr.drop(columns=TARGET), te], ignore_index=True)
+    toks = allx[CAT_COLS + num].astype(str).join(np.floor(allx[dec]).astype(int).astype(str).add_suffix("_int"))
+    ohe = OneHotEncoder(handle_unknown="infrequent_if_exist", min_frequency=min_freq, sparse_output=True,
+                        dtype=np.float32)
+    M = sp.hstack([ohe.fit_transform(toks),
+                   sp.csr_matrix(StandardScaler().fit_transform(allx[num]).astype(np.float32))]).tocsr()
+    return M[:len(tr)], M[len(tr):]
+
+
+def catboost_value_tokens(tr, te):
+    """Exp 06 view for CatBoost: original categoricals as str + every numeric ALSO as a categorical token (its exact
+    value as text). Returns (tr, te, features, cat_features)."""
+    num = [c for c in tr.columns if c not in CAT_COLS + [ID, TARGET] and not c.startswith("_")]
+    for d in (tr, te):
+        for c in CAT_COLS:
+            d[c] = d[c].astype(str)
+        for c in num:
+            d[f"{c}_tok"] = d[c].astype(str)
+    cat_feats = CAT_COLS + [f"{c}_tok" for c in num]
+    return tr, te, num + cat_feats, cat_feats
