@@ -7,6 +7,10 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
 | 01 | 2026-12-01 | 01_lgbm_baseline | LightGBM, raw features, native cats, lr 0.05, 63 leaves, ES 200 | 0.83532 (±0.00051) | 0.83684 | best_iter only 213–374 → learns fast then overfits |
 | 02a | 2026-12-01 | 02a_lgbm_orig | = 01 + original 5k rows appended to train part of each fold | 0.83532 (±0.00052) | — | no gain (5k rows = <1% of training data) |
 | 02b | 2026-12-01 | 02b_lgbm_orig_flag | = 02a + is_original flag | 0.83527 (±0.00056) | — | no gain |
+| 03a | 2026-12-01 | 03a_ratios | = 01 + 5 ratios (income/level, promo stagnation, tenure share, years/company, overtime×commute) | 0.83535 (±0.00047) | — | +0.00003 = noise |
+| 03b | 2026-12-01 | 03b_score_combos | = 01 + 5 score combos (engagement−burnout, etc.) | 0.83495 (±0.00047) | — | −0.00037 |
+| 03c | 2026-12-01 | 03c_orig_rates | = 01 + 22 per-value attrition rates from original (smoothed, m=20) | 0.83519 (±0.00047) | — | −0.00013 |
+| 03d | 2026-12-01 | 03d_num_as_cat | = 01 + 10 numerics (11–100 levels) as LightGBM native categorical | 0.83343 (±0.00065) | — | −0.0019, best_iter ~150 → native cat with ~90 levels overfits |
 
 ## Findings / insights
 - Data: 699,689 train / 299,867 test, 21 numeric + 7 categorical, no NaN, no duplicates. Target 17.8% Yes.
@@ -19,3 +23,7 @@ CV = 5-fold StratifiedKFold (seed 42), out-of-fold ROC AUC, mean ± std. Newest 
   (+ employee_id, dropped), no NaN, 17.9% Yes, no exact row overlap with train. Synthetic data has smaller stds
   (~15% less) and STRONGER target correlations than the original. Appending it as rows: no gain (exp 02).
   Ideas left: use original as a feature source (per-value attrition rate from original, or a model trained on original).
+- Exp 03 (feature groups, one at a time on LGBM baseline): NOTHING helped. Raw features already carry the signal the
+  trees need; extra columns add noise/dilution. Native-categorical numerics clearly overfit (−0.0019).
+  Hypothesis: target is a smooth, mostly additive function of the raw features → gains will come from
+  regularisation/tuning and model diversity rather than hand-made features. To test: LGBM num_leaves=2 (additive model).
