@@ -33,25 +33,26 @@ then read `EXPERIMENTS.md` (the running log) before proposing anything new.
 5. Fit any target/frequency encoding **inside folds** to avoid leakage.
 6. Don't submit to Kaggle or commit/push without the user saying so. Kaggle allows a limited number of
    submissions per day — don't waste them on changes that didn't improve CV.
-7. The user is learning/practicing: explain the *why* of choices briefly, and prefer clear,
-   reproducible scripts over notebook spaghetti.
+7. The user is learning/practicing and prefers **French**: explain choices didactically (which model,
+   why, why not the alternatives) and prefer clear, reproducible scripts over notebook spaghetti.
 
 ## Environment (as of 2026-12-01)
 
 - Windows 11, Git Bash + PowerShell. Python 3.12.4 (system install, no conda/uv found).
 - GPU: NVIDIA RTX 3060 Laptop (6 GB VRAM) → use GPU for XGBoost (`device="cuda"`),
   CatBoost (`task_type="GPU"`), LightGBM on CPU is usually fine.
-- Installed: numpy 1.26.4, pandas 3.0.1. **Not yet installed**: scikit-learn, lightgbm, xgboost,
-  catboost, optuna, matplotlib/seaborn, kaggle CLI. Plan: create `.venv` and a `requirements.txt`.
-- Kaggle API credentials not set up yet (`~/.kaggle/kaggle.json` missing). Until then, the user
-  downloads data manually into `data/`.
+- Project venv: `.venv/` → run scripts with `.venv/Scripts/python experiments/<script>.py` from repo root.
+  Deps in `requirements.txt` (sklearn 1.9, lightgbm 4.7, xgboost 3.4, catboost 1.2, optuna 5.1, pandas 3.1).
+- Data already in `data/` (downloaded manually). Kaggle API credentials not set up (`~/.kaggle/kaggle.json` missing).
 
-## Project layout (target — create as we go)
+## Project layout
 
 ```
 data/            raw competition files (train.csv, test.csv, sample_submission.csv),
                  original dataset, folds.csv      — git-ignored
-src/             reusable code: config.py (paths, seed, target), features.py, cv.py (train loop)
+src/             config.py (paths, seed, CAT_COLS), data.py (load() -> target 0/1 + categoricals;
+                 get_folds() -> cached folds.csv), cv.py (run_cv(name, tr, te, features, folds, fit_predict)
+                 saves oof/preds/submission and prints AUC). Future: features.py
 experiments/     one script per experiment family, e.g. 01_baseline_lgbm.py
 notebooks/       EDA only
 oof/  preds/     saved .npy predictions per experiment  — git-ignored
